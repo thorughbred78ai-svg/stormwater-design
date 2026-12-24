@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雨水下水道設計規範查詢系統</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #21262d;
+    --accent: #1e6fa8;
+    --accent2: #2ea0d5;
+    --accent-glow: rgba(46,160,213,0.15);
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #484f58;
+    --green: #3fb950;
+    --orange: #d29922;
+    --red: #f85149;
+    --purple: #a371f7;
+    --tag-bg: rgba(46,160,213,0.12);
+    --highlight: rgba(46,160,213,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Serif TC', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  .header-title {
+    flex: 1;
+  }
+  .header-title h1 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .header-title p {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 1px;
+  }
+
+  .header-badge {
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--tag-bg);
+    border: 1px solid var(--accent);
+    color: var(--accent2);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 64px);
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-search {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-box {
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.82rem;
+    padding: 8px 36px 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .search-box input::placeholder { color: var(--text-dim); }
+  .search-icon {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim); font-size: 0.9rem;
+    pointer-events: none;
+  }
+
+  .sidebar-chapters {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 0;
+  }
+
+  .sidebar-chapters::-webkit-scrollbar { width: 4px; }
+  .sidebar-chapters::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-chapters::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .chapter-group { margin-bottom: 0.25rem; }
+
+  .chapter-header {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 8px 1rem;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .chapter-header:hover { background: var(--surface2); }
+  .chapter-header.active { background: var(--highlight); }
+
+  .ch-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 1px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .chapter-header.active .ch-num {
+    background: var(--tag-bg);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+
+  .ch-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .ch-arrow {
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .chapter-group.open .ch-arrow { transform: rotate(90deg); }
+
+  .section-list {
+    display: none;
+    padding-left: 1rem;
+    border-left: 2px solid var(--border);
+    margin: 0 1rem 0.25rem 2.2rem;
+  }
+  .chapter-group.open .section-list { display: block; }
+
+  .section-item {
+    font-size: 0.78rem;
+    padding: 5px 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .section-item:hover { color: var(--text); background: var(--surface2); }
+  .section-item.active { color: var(--accent2); background: var(--tag-bg); }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── SEARCH BAR ── */
+  .main-search {
+    padding: 1rem 1.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .main-search-box {
+    flex: 1;
+    position: relative;
+  }
+  .main-search-box input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.9rem;
+    padding: 10px 44px 10px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .main-search-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .main-search-box input::placeholder { color: var(--text-dim); }
+  .main-search-icon {
+    position: absolute; right: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim); font-size: 1rem;
+  }
+
+  .search-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .search-btn:hover { background: var(--accent2); }
+  .search-btn:active { transform: scale(0.97); }
+
+  .clear-btn {
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .clear-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+  /* ── CONTENT AREA ── */
+  .content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+  .content-area::-webkit-scrollbar { width: 6px; }
+  .content-area::-webkit-scrollbar-track { background: transparent; }
+  .content-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── REGULATION CARD ── */
+  .reg-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    animation: fadeIn 0.2s ease;
+  }
+  .reg-card:hover {
+    border-color: #30363d;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reg-card-header {
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .reg-card-header:hover { background: var(--highlight); }
+
+  .reg-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--tag-bg);
+    border: 1px solid var(--accent);
+    color: var(--accent2);
+    padding: 3px 10px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .reg-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    flex: 1;
+    line-height: 1.5;
+  }
+
+  .reg-meta {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .reg-type-badge {
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .badge-formula { background: rgba(163,113,247,0.15); color: var(--purple); border: 1px solid rgba(163,113,247,0.3); }
+  .badge-spec { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-table { background: rgba(210,153,34,0.12); color: var(--orange); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-note { background: rgba(248,81,73,0.1); color: var(--red); border: 1px solid rgba(248,81,73,0.25); }
+  .badge-process { background: var(--tag-bg); color: var(--accent2); border: 1px solid var(--accent); }
+
+  .expand-icon {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .reg-card.expanded .expand-icon { transform: rotate(180deg); }
+
+  .reg-card-body {
+    display: none;
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .reg-card.expanded .reg-card-body { display: block; }
+
+  .reg-content {
+    margin-top: 1rem;
+    font-size: 0.88rem;
+    line-height: 2;
+    color: #c9d1d9;
+  }
+
+  .reg-content p { margin-bottom: 0.6rem; }
+  .reg-content ul { list-style: none; padding-left: 1rem; }
+  .reg-content li {
+    padding: 3px 0;
+    padding-left: 1.2rem;
+    position: relative;
+  }
+  .reg-content li::before {
+    content: '▸';
+    position: absolute; left: 0;
+    color: var(--accent2);
+    font-size: 0.7rem;
+    top: 5px;
+  }
+
+  .formula-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 0.75rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: #d2a8ff;
+    line-height: 1.8;
+  }
+
+  .spec-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 0.75rem 0;
+    font-size: 0.85rem;
+    line-height: 1.9;
+    color: #c9d1d9;
+  }
+
+  .table-block {
+    margin: 0.75rem 0;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  th {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    color: var(--accent2);
+    font-weight: 600;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  td {
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    color: #c9d1d9;
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  tr:hover td { background: var(--highlight); }
+
+  .note-block {
+    background: rgba(248,81,73,0.06);
+    border: 1px solid rgba(248,81,73,0.2);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0;
+    font-size: 0.82rem;
+    color: #ffa198;
+    line-height: 1.8;
+  }
+  .note-block::before {
+    content: '⚠ 注意事項｜';
+    font-weight: 700;
+    color: var(--red);
+  }
+
+  .reg-tags-row {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .keyword-tag {
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* ── HIGHLIGHT ── */
+  .hl { background: rgba(46,160,213,0.28); color: var(--accent2); border-radius: 2px; padding: 0 1px; }
+
+  /* ── EMPTY / WELCOME ── */
+  .welcome-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    padding: 2rem;
+    gap: 1rem;
+  }
+
+  .welcome-icon {
+    font-size: 3.5rem;
+    opacity: 0.6;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .welcome-screen h2 {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .welcome-screen p {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    max-width: 360px;
+    line-height: 1.7;
+  }
+
+  .quick-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+  .quick-tag {
+    font-size: 0.78rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 5px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quick-tag:hover {
+    border-color: var(--accent);
+    color: var(--accent2);
+    background: var(--tag-bg);
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-count {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .results-count strong { color: var(--accent2); }
+
+  .no-results {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-dim);
+  }
+  .no-results p { margin-top: 0.5rem; font-size: 0.85rem; }
+
+  /* ── SCROLL TO TOP ── */
+  .scroll-top {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 200;
+  }
+  .scroll-top.visible { opacity: 1; pointer-events: all; }
+
+  /* ── AI QUERY PANEL ── */
+  .ai-panel {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .ai-label {
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    background: var(--tag-bg);
+    border: 1px solid var(--accent);
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ai-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    padding: 8px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .ai-input:focus { border-color: var(--accent); }
+  .ai-input::placeholder { color: var(--text-dim); }
+  .ai-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 0.82rem;
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .ai-btn:hover { opacity: 0.9; }
+  .ai-btn:active { transform: scale(0.97); }
+  .ai-btn:disabled { opacity: 0.5; cursor: default; }
+
+  .ai-response {
+    margin: 0 1.5rem 1rem;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 0.87rem;
+    line-height: 1.9;
+    color: #c9d1d9;
+    display: none;
+    animation: fadeIn 0.2s ease;
+    position: relative;
+  }
+  .ai-response.show { display: block; }
+  .ai-response-close {
+    position: absolute;
+    top: 0.5rem; right: 0.75rem;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .ai-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+  .dots span {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent2);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+
+  .header-devinfo {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .devinfo-sep { color: var(--border); }
+  @media (max-width: 900px) { .header-devinfo { display: none; } }
+  @media (max-width: 768px) {
+    .sidebar { width: 220px; }
+    .main-search { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Manhole cover circle -->
+      <circle cx="12" cy="12" r="10" stroke="white" stroke-width="1.8" fill="none" opacity="0.9"/>
+      <circle cx="12" cy="12" r="7" stroke="white" stroke-width="1.2" fill="none" opacity="0.6"/>
+      <!-- Cross grate lines -->
+      <line x1="2" y1="12" x2="22" y2="12" stroke="white" stroke-width="1.4" opacity="0.8"/>
+      <line x1="12" y1="2" x2="12" y2="22" stroke="white" stroke-width="1.4" opacity="0.8"/>
+      <line x1="4.9" y1="4.9" x2="19.1" y2="19.1" stroke="white" stroke-width="1" opacity="0.5"/>
+      <line x1="19.1" y1="4.9" x2="4.9" y2="19.1" stroke="white" stroke-width="1" opacity="0.5"/>
+    </svg>
+  </div>
+  <div class="header-title">
+    <h1>雨水下水道設計規範查詢系統</h1>
+    <p>Stormwater Drainage Design Standard Reference</p>
+  </div>
+  <span class="header-badge">內政部國土管理署 · 109年版</span>
+  <div class="header-devinfo">
+    <span>開發軟體：Claude</span>
+    <span class="devinfo-sep">·</span>
+    <span>開發者：HHHuang</span>
+    <span class="devinfo-sep">·</span>
+    <span>開發日期：2026/3/23</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-search">
+      <div class="search-box">
+        <input type="text" id="sidebarSearch" placeholder="快速搜尋章節…" oninput="filterChapters(this.value)">
+        <span class="search-icon">🔍</span>
+      </div>
+    </div>
+    <div class="sidebar-chapters" id="chapterList"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="main-search">
+      <div class="main-search-box">
+        <input type="text" id="mainSearch" placeholder="搜尋規範條文、數值、公式、名詞…（例如：逕流係數、Manning公式、重現期距）"
+          onkeydown="if(event.key==='Enter')doSearch()">
+        <span class="main-search-icon">🔍</span>
+      </div>
+      <button class="search-btn" onclick="doSearch()">搜 尋</button>
+      <button class="clear-btn" onclick="clearSearch()">清除</button>
+    </div>
+
+    <div class="content-area" id="contentArea">
+      <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-icon">
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Outer manhole ring -->
+            <circle cx="36" cy="36" r="33" stroke="#2ea0d5" stroke-width="3" fill="none" opacity="0.7"/>
+            <!-- Inner ring -->
+            <circle cx="36" cy="36" r="24" stroke="#2ea0d5" stroke-width="2" fill="none" opacity="0.5"/>
+            <!-- Inner fill subtle -->
+            <circle cx="36" cy="36" r="24" fill="#1e6fa8" opacity="0.1"/>
+            <!-- Grate cross lines -->
+            <line x1="3" y1="36" x2="69" y2="36" stroke="#2ea0d5" stroke-width="2.5" opacity="0.8"/>
+            <line x1="36" y1="3" x2="36" y2="69" stroke="#2ea0d5" stroke-width="2.5" opacity="0.8"/>
+            <line x1="12.5" y1="12.5" x2="59.5" y2="59.5" stroke="#2ea0d5" stroke-width="1.8" opacity="0.45"/>
+            <line x1="59.5" y1="12.5" x2="12.5" y2="59.5" stroke="#2ea0d5" stroke-width="1.8" opacity="0.45"/>
+            <!-- Small pipe openings -->
+            <circle cx="36" cy="36" r="5" fill="#2ea0d5" opacity="0.6"/>
+            <circle cx="36" cy="36" r="2.5" fill="#0d1117"/>
+            <!-- Bolt holes around inner ring -->
+            <circle cx="36" cy="13" r="2" fill="#2ea0d5" opacity="0.5"/>
+            <circle cx="36" cy="59" r="2" fill="#2ea0d5" opacity="0.5"/>
+            <circle cx="13" cy="36" r="2" fill="#2ea0d5" opacity="0.5"/>
+            <circle cx="59" cy="36" r="2" fill="#2ea0d5" opacity="0.5"/>
+          </svg>
+        </div>
+        <h2>雨水下水道設計規範查詢系統</h2>
+        <p>收錄計畫流量、管渠水理、設計頻率、暴雨公式等完整規範內容，支援全文搜尋與 AI 智慧問答。</p>
+        <div class="quick-tags">
+          <span class="quick-tag" onclick="quickSearch('逕流係數')">逕流係數</span>
+          <span class="quick-tag" onclick="quickSearch('Manning公式')">Manning公式</span>
+          <span class="quick-tag" onclick="quickSearch('重現期距')">重現期距</span>
+          <span class="quick-tag" onclick="quickSearch('集流時間')">集流時間</span>
+          <span class="quick-tag" onclick="quickSearch('降雨強度')">降雨強度</span>
+          <span class="quick-tag" onclick="quickSearch('管渠設計')">管渠設計</span>
+          <span class="quick-tag" onclick="quickSearch('出水高度')">出水高度</span>
+          <span class="quick-tag" onclick="quickSearch('流速限制')">流速限制</span>
+          <span class="quick-tag" onclick="quickSearch('進水口')">進水口</span>
+          <span class="quick-tag" onclick="quickSearch('抽水站')">抽水站</span>
+        </div>
+      </div>
+      <div id="resultsArea" style="display:none;"></div>
+    </div>
+
+    <div class="ai-response" id="aiResponse">
+      <button class="ai-response-close" onclick="document.getElementById('aiResponse').classList.remove('show')">✕</button>
+      <div id="aiResponseContent"></div>
+    </div>
+
+    <div class="ai-panel">
+      <span class="ai-label">✨ AI 問答</span>
+      <input class="ai-input" id="aiInput" placeholder="問我任何關於雨水下水道設計的問題…" onkeydown="if(event.key==='Enter')askAI()">
+      <button class="ai-btn" id="aiBtn" onclick="askAI()">送出問題</button>
+    </div>
+  </div>
+</div>
+
+<button class="scroll-top" id="scrollTop" onclick="document.getElementById('contentArea').scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// 規範資料庫
+// ═══════════════════════════════════════════════════════════════
+const regulations = [
+  // ── 第一章 總則
+  {
+    id: 'c1-s1', chapter: '第一章', section: '第一節', chapterName: '總則',
+    article: '1-1', title: '目的與適用範圍',
+    badge: 'spec', badgeLabel: '基本規定',
+    keywords: ['適用範圍', '目的', '下水道法', '雨水下水道'],
+    content: `
+      <p>本規範依據《下水道法》及相關法令訂定，適用於都市計畫範圍內雨水下水道系統之規劃、設計及建造。</p>
+      <div class="spec-block">
+        <strong>適用對象</strong><br>
+        ・公共雨水下水道（含幹管、支管、連絡管）<br>
+        ・雨水下水道附屬設施（進水口、人孔、抽水站等）<br>
+        ・私設雨水下水道接管設計<br><br>
+        <strong>相關法源</strong><br>
+        ・下水道法（民國 106 年修正）<br>
+        ・下水道工程設施標準<br>
+        ・雨水下水道系統規劃作業手冊（內政部）
+      </div>
+    `
+  },
+  {
+    id: 'c1-s2', chapter: '第一章', section: '第二節', chapterName: '總則',
+    article: '1-2', title: '名詞定義',
+    badge: 'spec', badgeLabel: '定義',
+    keywords: ['名詞', '定義', '集水面積', '計畫區域', '設計流量'],
+    content: `
+      <div class="table-block">
+        <table>
+          <tr><th>名詞</th><th>定義說明</th></tr>
+          <tr><td>雨水下水道</td><td>收集及排除雨水之溝渠管道及其附屬設施之總稱</td></tr>
+          <tr><td>計畫集水區域</td><td>雨水下水道系統之排水服務面積</td></tr>
+          <tr><td>計畫流量</td><td>依設計重現期距暴雨所計算之設計洪峰流量</td></tr>
+          <tr><td>重現期距</td><td>某一降雨強度平均發生一次之年數，以年為單位</td></tr>
+          <tr><td>集流時間</td><td>地表逕流從最遠點流至設計斷面所需時間</td></tr>
+          <tr><td>逕流係數</td><td>降雨量轉換為地表逕流之比值（C值）</td></tr>
+          <tr><td>出水高度</td><td>設計水面以上至管頂或溝頂之餘裕高度</td></tr>
+          <tr><td>滿流速度</td><td>管道在滿流狀況下之平均流速</td></tr>
+          <tr><td>進水口</td><td>收集路面逕流進入下水道系統之構造物</td></tr>
+          <tr><td>人孔</td><td>供人員進出及維護管道之附屬構造物</td></tr>
+        </table>
+      </div>
+    `
+  },
+
+  // ── 第二章 計畫流量
+  {
+    id: 'c2-s1', chapter: '第二章', section: '第一節', chapterName: '計畫流量',
+    article: '2-1', title: '設計重現期距',
+    badge: 'table', badgeLabel: '規範表格',
+    keywords: ['重現期距', '設計頻率', '保護標準', '年重現期'],
+    content: `
+      <p>雨水下水道設計重現期距應依保護地區性質、排水重要性及風險評估決定。</p>
+      <div class="table-block">
+        <table>
+          <tr><th>排水設施類別</th><th>設計重現期距</th><th>備註</th></tr>
+          <tr><td>一般地區雨水下水道</td><td>5～10 年</td><td>非重要地區</td></tr>
+          <tr><td>重要地區幹管</td><td>10～25 年</td><td>商業區、低窪地區</td></tr>
+          <tr><td>重要幹線（都市核心）</td><td>25～50 年</td><td>特別指定地區</td></tr>
+          <tr><td>抽水站排水幹管</td><td>25 年</td><td>內水排除設施</td></tr>
+          <tr><td>道路側溝（一般）</td><td>2～5 年</td><td>路面逕流排除</td></tr>
+          <tr><td>臺北市（特別規定）</td><td>5 年（一般）/ 10 年（幹管）</td><td>依北市雨水下水道設計規範</td></tr>
+        </table>
+      </div>
+      <div class="note-block">設計重現期距之選定，應同時考量上、下游系統之一致性，避免系統容量不匹配造成局部積水。</div>
+    `
+  },
+  {
+    id: 'c2-s2', chapter: '第二章', section: '第二節', chapterName: '計畫流量',
+    article: '2-2', title: '降雨強度公式（Horner 公式）',
+    badge: 'formula', badgeLabel: '計算公式',
+    keywords: ['降雨強度', 'Horner', 'IDF曲線', '暴雨公式', 'i', 'a', 'b', 'c'],
+    content: `
+      <p>台灣地區雨水下水道設計採用 Horner 型降雨強度公式，各測站參數由水利署公告。</p>
+      <div class="formula-block">
+        <strong>Horner 公式</strong><br>
+        i = a / (t + b)^c<br><br>
+        式中：<br>
+        i  = 降雨強度（mm/hr）<br>
+        t  = 降雨延時／集流時間（min）<br>
+        a, b, c = 各地測站迴歸係數（依重現期距）
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>測站</th><th>重現期（年）</th><th>a</th><th>b</th><th>c</th></tr>
+          <tr><td>臺北</td><td>5</td><td>2626</td><td>11.3</td><td>0.753</td></tr>
+          <tr><td>臺北</td><td>10</td><td>3069</td><td>11.1</td><td>0.762</td></tr>
+          <tr><td>臺北</td><td>25</td><td>3539</td><td>10.4</td><td>0.770</td></tr>
+          <tr><td>臺中</td><td>10</td><td>2743</td><td>9.8</td><td>0.744</td></tr>
+          <tr><td>高雄</td><td>10</td><td>3312</td><td>12.5</td><td>0.766</td></tr>
+        </table>
+      </div>
+      <div class="note-block">各地測站完整係數請參閱「台灣地區雨量測站降雨強度-延時 Horner 公式分析」（水利署，民國 106 年）。</div>
+    `
+  },
+  {
+    id: 'c2-s3', chapter: '第二章', section: '第三節', chapterName: '計畫流量',
+    article: '2-3', title: '逕流係數（C 值）',
+    badge: 'table', badgeLabel: '規範表格',
+    keywords: ['逕流係數', 'C值', '地表特性', '不透水率', '土地利用'],
+    content: `
+      <p>逕流係數 C 依土地利用分類及地表覆蓋特性選定，影響計畫流量最為關鍵。</p>
+      <div class="table-block">
+        <table>
+          <tr><th>土地利用類型</th><th>C 值範圍</th><th>建議採用值</th></tr>
+          <tr><td>商業區（密集）</td><td>0.70～0.95</td><td>0.85</td></tr>
+          <tr><td>商業區（一般）</td><td>0.50～0.70</td><td>0.65</td></tr>
+          <tr><td>住宅區（高密度）</td><td>0.50～0.75</td><td>0.65</td></tr>
+          <tr><td>住宅區（低密度）</td><td>0.35～0.55</td><td>0.45</td></tr>
+          <tr><td>工業區</td><td>0.50～0.90</td><td>0.65</td></tr>
+          <tr><td>公園、綠地</td><td>0.10～0.35</td><td>0.20</td></tr>
+          <tr><td>農地</td><td>0.25～0.60</td><td>0.35</td></tr>
+          <tr><td>瀝青路面</td><td>0.70～0.95</td><td>0.85</td></tr>
+          <tr><td>混凝土路面</td><td>0.70～0.95</td><td>0.85</td></tr>
+          <tr><td>草地（坡度<2%）</td><td>0.25～0.35</td><td>0.25</td></tr>
+          <tr><td>草地（坡度2～7%）</td><td>0.30～0.40</td><td>0.35</td></tr>
+          <tr><td>裸露地</td><td>0.60～0.80</td><td>0.70</td></tr>
+        </table>
+      </div>
+      <div class="spec-block">
+        <strong>集水區平均逕流係數計算</strong><br>
+        Cw = (Σ Ci × Ai) / ΣAi<br>
+        式中 Ci 為各分區逕流係數，Ai 為各分區面積
+      </div>
+    `
+  },
+  {
+    id: 'c2-s4', chapter: '第二章', section: '第四節', chapterName: '計畫流量',
+    article: '2-4', title: '合理化公式（計畫流量計算）',
+    badge: 'formula', badgeLabel: '計算公式',
+    keywords: ['合理化公式', '計畫流量', 'Q', 'CIA', '洪峰流量'],
+    content: `
+      <p>集水面積較小（≦ 300 ha）之雨水下水道，計畫流量採合理化公式計算。</p>
+      <div class="formula-block">
+        <strong>合理化公式（Rational Method）</strong><br>
+        Q = (1/360) × C × i × A<br><br>
+        式中：<br>
+        Q = 設計洪峰流量（m³/s）<br>
+        C = 逕流係數（無單位）<br>
+        i = 設計降雨強度（mm/hr）<br>
+        A = 集水面積（ha）<br>
+        1/360 = 單位換算係數
+      </div>
+      <div class="spec-block">
+        <strong>大型集水區</strong>（>300 ha）<br>
+        應採用水文演算法（如 Muskingum 法）或水理模擬方式計算，不得單純沿用合理化公式。
+      </div>
+      <div class="note-block">降雨延時應取集流時間（tc），集流時間應包含地表漫流時間（t₀）與管渠流行時間（tₚ）之總和。</div>
+    `
+  },
+  {
+    id: 'c2-s5', chapter: '第二章', section: '第五節', chapterName: '計畫流量',
+    article: '2-5', title: '集流時間計算',
+    badge: 'formula', badgeLabel: '計算公式',
+    keywords: ['集流時間', '漫流時間', '流行時間', 'tc', 'Kerby公式', '入流時間'],
+    content: `
+      <div class="formula-block">
+        <strong>集流時間</strong><br>
+        tc = t₀ + tₚ<br><br>
+        t₀ = 地表漫流時間（min）<br>
+        tₚ = 管渠流行時間（min）= L / (60 × V)<br>
+        L  = 管渠長度（m）<br>
+        V  = 管渠平均流速（m/s）
+      </div>
+      <div class="formula-block">
+        <strong>Kerby 公式（地表漫流時間）</strong><br>
+        t₀ = 1.44 × (L × n / S^0.5)^0.467<br><br>
+        L = 漫流長度（m，≦ 100 m）<br>
+        n = 地表粗糙係數<br>
+        S = 地表坡度（m/m）
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>地表類型</th><th>Kerby n 值</th></tr>
+          <tr><td>光滑瀝青或混凝土</td><td>0.010～0.013</td></tr>
+          <tr><td>磚面或碎石</td><td>0.012～0.020</td></tr>
+          <tr><td>稀疏草地</td><td>0.030～0.040</td></tr>
+          <tr><td>一般草地</td><td>0.040～0.060</td></tr>
+          <tr><td>茂密草地</td><td>0.060～0.080</td></tr>
+          <tr><td>耕地（疏松）</td><td>0.020～0.040</td></tr>
+        </table>
+      </div>
+      <div class="spec-block">
+        <strong>集流時間下限規定</strong><br>
+        ・一般地區：tc ≧ 5 min<br>
+        ・特殊高強度降雨地區（如台北盆地）：tc 得取 5 min
+      </div>
+    `
+  },
+
+  // ── 第三章 管渠水理設計
+  {
+    id: 'c3-s1', chapter: '第三章', section: '第一節', chapterName: '管渠水理設計',
+    article: '3-1', title: 'Manning 公式（管渠流速）',
+    badge: 'formula', badgeLabel: '計算公式',
+    keywords: ['Manning公式', 'Manning', '流速', 'n值', '粗糙係數', '水力半徑', '坡度'],
+    content: `
+      <p>管渠設計流速採 Manning 公式計算，為雨水下水道水理設計之核心。</p>
+      <div class="formula-block">
+        <strong>Manning 公式</strong><br>
+        V = (1/n) × R^(2/3) × S^(1/2)<br><br>
+        V = 平均流速（m/s）<br>
+        n = Manning 粗糙係數<br>
+        R = 水力半徑（m）= A/P<br>
+        A = 水流斷面積（m²）<br>
+        P = 濕周（m）<br>
+        S = 水面坡度（m/m）<br><br>
+        <strong>流量公式</strong><br>
+        Q = A × V = (A/n) × R^(2/3) × S^(1/2)
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>管渠材料</th><th>Manning n 值</th></tr>
+          <tr><td>混凝土圓管（平滑）</td><td>0.011～0.013</td></tr>
+          <tr><td>混凝土管（一般）</td><td>0.012～0.015</td></tr>
+          <tr><td>鋼筋混凝土箱涵</td><td>0.013～0.017</td></tr>
+          <tr><td>鑄鐵管</td><td>0.012～0.015</td></tr>
+          <tr><td>波紋金屬管</td><td>0.022～0.027</td></tr>
+          <tr><td>磚砌溝渠</td><td>0.015～0.018</td></tr>
+          <tr><td>天然土渠（良好）</td><td>0.025～0.035</td></tr>
+          <tr><td>混凝土鋪面溝渠</td><td>0.013～0.016</td></tr>
+        </table>
+      </div>
+    `
+  },
+  {
+    id: 'c3-s2', chapter: '第三章', section: '第二節', chapterName: '管渠水理設計',
+    article: '3-2', title: '設計流速限制',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['流速限制', '最小流速', '最大流速', '自淨流速', '防沖刷', '侵蝕'],
+    content: `
+      <div class="spec-block">
+        <strong>最小設計流速（自淨流速）</strong><br>
+        ・管渠滿流或半滿流時：V ≧ 0.6 m/s（防止沉積）<br>
+        ・建議設計流速：0.6 ～ 3.0 m/s（最佳運作範圍）
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>管渠材料</th><th>最大允許流速（m/s）</th><th>備註</th></tr>
+          <tr><td>混凝土管</td><td>3.0</td><td>一般情況</td></tr>
+          <tr><td>鋼筋混凝土箱涵</td><td>4.0</td><td>光滑面</td></tr>
+          <tr><td>磚砌溝渠</td><td>2.5</td><td>普通砂漿</td></tr>
+          <tr><td>天然土渠</td><td>0.9～1.5</td><td>依土質決定</td></tr>
+          <tr><td>草皮護坡溝渠</td><td>1.5～2.0</td><td>良好植生</td></tr>
+        </table>
+      </div>
+      <div class="note-block">當流速超過最大允許值時，應設置消能設施（跌水工、消能池）以保護構造物。</div>
+    `
+  },
+  {
+    id: 'c3-s3', chapter: '第三章', section: '第三節', chapterName: '管渠水理設計',
+    article: '3-3', title: '出水高度（Freeboard）',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['出水高度', 'freeboard', '餘裕高度', '設計水位', '滿管', '管頂'],
+    content: `
+      <p>出水高度為防止超過設計頻率降雨造成溢流，設計水面至管頂或溝頂之安全餘裕。</p>
+      <div class="spec-block">
+        <strong>閉合管渠（圓管、箱涵）</strong><br>
+        ・一般規定：設計水深不超過 0.9D（圓管管徑）<br>
+        ・即管頂需保留至少 0.1D 之氣空間（約 10% 餘裕）<br><br>
+        <strong>開放明渠（矩形、梯形）</strong>
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>設計流量 Q (m³/s)</th><th>最小出水高度</th></tr>
+          <tr><td>Q < 0.5</td><td>15 cm</td></tr>
+          <tr><td>0.5 ≦ Q < 1.0</td><td>20 cm</td></tr>
+          <tr><td>1.0 ≦ Q < 5.0</td><td>25 cm</td></tr>
+          <tr><td>5.0 ≦ Q < 10.0</td><td>30 cm</td></tr>
+          <tr><td>Q ≧ 10.0</td><td>50 cm 或水深之 10%（取大者）</td></tr>
+        </table>
+      </div>
+      <div class="note-block">低窪地區、重要幹管或穿越鐵路、公路之涵管，出水高度應加計 20～50%。</div>
+    `
+  },
+  {
+    id: 'c3-s4', chapter: '第三章', section: '第四節', chapterName: '管渠水理設計',
+    article: '3-4', title: '管渠最小管徑與坡度',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['最小管徑', '最小坡度', '管徑選擇', '接管坡度', '管道坡度'],
+    content: `
+      <div class="spec-block">
+        <strong>最小管徑規定</strong><br>
+        ・雨水主管：DN ≧ 450 mm<br>
+        ・雨水支管：DN ≧ 250 mm<br>
+        ・建築物排水接管：DN ≧ 200 mm<br><br>
+        <strong>管徑選擇原則</strong><br>
+        ・管徑應由上游往下游逐漸增大，不得縮減<br>
+        ・特殊情況（坡度大幅增加）應依水力計算確認
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>管徑 DN (mm)</th><th>最小設計坡度（%）</th><th>對應自淨流速</th></tr>
+          <tr><td>250</td><td>0.80</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>300</td><td>0.70</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>375</td><td>0.55</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>450</td><td>0.45</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>600</td><td>0.35</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>750</td><td>0.28</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>900</td><td>0.24</td><td>≧ 0.6 m/s</td></tr>
+          <tr><td>1200</td><td>0.18</td><td>≧ 0.6 m/s</td></tr>
+        </table>
+      </div>
+    `
+  },
+
+  // ── 第四章 附屬設施
+  {
+    id: 'c4-s1', chapter: '第四章', section: '第一節', chapterName: '附屬設施設計',
+    article: '4-1', title: '進水口設計',
+    badge: 'spec', badgeLabel: '設計規定',
+    keywords: ['進水口', '路緣進水口', '格柵進水口', '進水量', '街溝', '集水頭'],
+    content: `
+      <p>進水口為收集路面逕流之重要設施，設計應考量進水效率與堵塞風險。</p>
+      <div class="table-block">
+        <table>
+          <tr><th>進水口類型</th><th>適用條件</th><th>設計收集效率</th></tr>
+          <tr><td>路緣進水口（側溝型）</td><td>一般道路路緣側</td><td>60～80%</td></tr>
+          <tr><td>格柵進水口（下嵌型）</td><td>路面、人行道</td><td>70～90%</td></tr>
+          <tr><td>組合型進水口</td><td>大流量集水點</td><td>85～95%</td></tr>
+          <tr><td>沉砂式進水口</td><td>多砂礫地區</td><td>60～75%</td></tr>
+        </table>
+      </div>
+      <div class="spec-block">
+        <strong>進水口間距規定</strong><br>
+        ・一般道路：每隔 30～50 m 設置一座<br>
+        ・低窪集水點：應加密設置，間距 ≦ 20 m<br>
+        ・交叉路口上游側：必須設置進水口<br><br>
+        <strong>格柵開口設計</strong><br>
+        ・格柵淨開口面積不小於進水口面積之 60%<br>
+        ・格柵條間距：25～50 mm（縱向）
+      </div>
+    `
+  },
+  {
+    id: 'c4-s2', chapter: '第四章', section: '第二節', chapterName: '附屬設施設計',
+    article: '4-2', title: '人孔設計規定',
+    badge: 'spec', badgeLabel: '設計規定',
+    keywords: ['人孔', '維修孔', '人孔間距', '人孔深度', '人孔蓋', '踏步'],
+    content: `
+      <div class="spec-block">
+        <strong>人孔設置時機</strong><br>
+        ・管道方向改變處<br>
+        ・管道坡度改變處<br>
+        ・管道管徑改變處<br>
+        ・兩條以上管道交匯處<br>
+        ・管道直線段超過規定間距處
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>管徑範圍</th><th>最大人孔間距</th></tr>
+          <tr><td>DN ≦ 600 mm</td><td>120 m</td></tr>
+          <tr><td>600 < DN ≦ 1200 mm</td><td>150 m</td></tr>
+          <tr><td>DN > 1200 mm（箱涵）</td><td>200 m</td></tr>
+        </table>
+      </div>
+      <div class="spec-block">
+        <strong>人孔尺寸</strong><br>
+        ・內徑：≧ 1.0 m（一般管道）<br>
+        ・內徑：≧ 1.2 m（大管徑或深人孔）<br>
+        ・人孔蓋：鑄鐵 B125 等級（人行道），D400 等級（車道）<br><br>
+        <strong>踏步設置</strong><br>
+        ・深度 > 0.9 m 之人孔應設置踏步<br>
+        ・踏步間距：30 cm，寬度 ≧ 30 cm
+      </div>
+    `
+  },
+  {
+    id: 'c4-s3', chapter: '第四章', section: '第三節', chapterName: '附屬設施設計',
+    article: '4-3', title: '抽水站設計',
+    badge: 'process', badgeLabel: '設計程序',
+    keywords: ['抽水站', '抽水機', '揚程', '集水井', '泵浦', '備用泵', '內水排除'],
+    content: `
+      <p>低窪地區無法重力排水時，須設置抽水站進行強制排除。</p>
+      <div class="spec-block">
+        <strong>抽水容量設計原則</strong><br>
+        ・依設計重現期距（一般為 25 年）計算集水區計畫流量<br>
+        ・抽水總容量應不小於計畫流量<br>
+        ・集水井容量應能調蓄計畫流量之 5～15 分鐘<br><br>
+        <strong>泵浦組數配置</strong><br>
+        ・最少 2 台工作泵（互為備用）<br>
+        ・重要設施應設置 N+1 配置<br>
+        ・各泵容量宜相近，便於維護管理
+      </div>
+      <div class="table-block">
+        <table>
+          <tr><th>項目</th><th>設計規定</th></tr>
+          <tr><td>集水井最低水位</td><td>泵浦吸入口以上 ≧ 50 cm（防空吸）</td></tr>
+          <tr><td>啟動水位差</td><td>相鄰泵浦啟動水位差 ≧ 20 cm</td></tr>
+          <tr><td>泵浦效率</td><td>≧ 75%（設計點）</td></tr>
+          <tr><td>備用電源</td><td>必須設置緊急發電機（滿載容量）</td></tr>
+          <tr><td>防洪水位</td><td>電機設備底板高於設計洪水位 ≧ 50 cm</td></tr>
+        </table>
+      </div>
+    `
+  },
+
+  // ── 第五章 管道埋設
+  {
+    id: 'c5-s1', chapter: '第五章', section: '第一節', chapterName: '管道埋設設計',
+    article: '5-1', title: '管道覆土深度',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['覆土深度', '管道埋設', '最小覆土', '道路荷重', '埋設深度', '保護管'],
+    content: `
+      <div class="table-block">
+        <table>
+          <tr><th>埋設位置</th><th>最小覆土深度</th><th>備註</th></tr>
+          <tr><td>一般道路（車道下）</td><td>1.2 m（管頂至路面）</td><td>含路面厚度</td></tr>
+          <tr><td>人行道下</td><td>0.9 m</td><td>管頂至地面</td></tr>
+          <tr><td>私有地（非道路）</td><td>0.6 m</td><td>管頂至地面</td></tr>
+          <tr><td>鐵路穿越</td><td>依鐵路主管機關規定</td><td>另加套管保護</td></tr>
+          <tr><td>高速公路穿越</td><td>≧ 1.5 m（管頂至路基）</td><td>應設套管</td></tr>
+        </table>
+      </div>
+      <div class="note-block">特殊路段（如重車通行頻繁、地盤沉陷區）應增加覆土深度或採加強管材，並進行管道結構計算。</div>
+    `
+  },
+  {
+    id: 'c5-s2', chapter: '第五章', section: '第二節', chapterName: '管道埋設設計',
+    article: '5-2', title: '管道接合設計',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['管道接合', '接合方式', '管頂接合', '管心接合', '水面接合', '跌水'],
+    content: `
+      <div class="spec-block">
+        <strong>管道接合方式選擇原則</strong><br>
+        ・<strong>管頂接合（Crown Match）</strong>：當下游管徑大於上游時，上、下游管頂齊平。此法水理條件較佳，為一般優先選用方式。<br>
+        ・<strong>管心接合（Centerline Match）</strong>：上、下游管道中心高程相同。<br>
+        ・<strong>水面接合（Water Surface Match）</strong>：上、下游設計水面齊平，適用於水力坡降計算。<br>
+        ・<strong>跌水接合</strong>：地勢落差大時設置跌水井，跌落高度以 1.0～1.5 m 為宜，超過 2.0 m 應設消能設施。
+      </div>
+      <div class="note-block">嚴禁採用管底接合（Invert Match）使下游管水面高於上游，造成壅水倒流。</div>
+    `
+  },
+
+  // ── 第六章 材料與施工
+  {
+    id: 'c6-s1', chapter: '第六章', section: '第一節', chapterName: '管材與施工',
+    article: '6-1', title: '管材選用規定',
+    badge: 'spec', badgeLabel: '規範規定',
+    keywords: ['管材', '混凝土管', 'RCP', 'HDPE', '鋼筋混凝土', '管材選擇', 'PVC管'],
+    content: `
+      <div class="table-block">
+        <table>
+          <tr><th>管材類型</th><th>適用管徑</th><th>適用條件</th><th>注意事項</th></tr>
+          <tr><td>鋼筋混凝土管（RCP）</td><td>300～2400 mm</td><td>一般道路埋設</td><td>應符合 CNS 1370</td></tr>
+          <tr><td>鋼筋混凝土箱涵</td><td>大斷面</td><td>大流量幹管</td><td>現場澆置或預鑄</td></tr>
+          <tr><td>HDPE 管</td><td>100～1200 mm</td><td>腐蝕性地區、曲線段</td><td>應確認環剛度等級</td></tr>
+          <tr><td>玻璃纖維管（GRP）</td><td>300～2400 mm</td><td>腐蝕環境、輕量需求</td><td>應符合 AWWA C950</td></tr>
+          <tr><td>球墨鑄鐵管</td><td>80～1200 mm</td><td>穿越工程、特殊地盤</td><td>抗震性能佳</td></tr>
+        </table>
+      </div>
+      <div class="note-block">管材應具有足夠強度承受外部土壓、活載重及水壓，並應通過相關標準試驗，不得使用不符合 CNS 國家標準之管材。</div>
+    `
+  },
+
+  // ── 第七章 防洪設計
+  {
+    id: 'c7-s1', chapter: '第七章', section: '第一節', chapterName: '防洪與調洪設計',
+    article: '7-1', title: '調洪池（滯洪池）設計',
+    badge: 'process', badgeLabel: '設計程序',
+    keywords: ['調洪池', '滯洪池', '調蓄容量', '調洪演算', '洪峰削減', '暫存量'],
+    content: `
+      <p>調洪池（滯洪池）用於削減洪峰流量，降低下游管渠設計容量需求。</p>
+      <div class="spec-block">
+        <strong>調洪池必要容量估算</strong><br>
+        V = (Qi - Qo) × tc × 60<br>
+        V  = 調蓄容量（m³）<br>
+        Qi = 入流洪峰流量（m³/s）<br>
+        Qo = 允許出流量（m³/s）<br>
+        tc = 集流時間（min）<br><br>
+        <strong>常用設計基準</strong><br>
+        ・削峰率 30～60%（依下游管渠容量決定）<br>
+        ・出水孔設計：孔口出流或堰流公式<br>
+        ・緊急溢流口：應能安全排除超過設計頻率之洪水
+      </div>
+      <div class="note-block">滯洪池底部應設清淤設施，並定期清除沉積物，避免有效容量減少影響調洪功效。</div>
+    `
+  },
+  {
+    id: 'c7-s2', chapter: '第七章', section: '第二節', chapterName: '防洪與調洪設計',
+    article: '7-2', title: '低影響開發（LID）設施',
+    badge: 'process', badgeLabel: '新技術',
+    keywords: ['LID', '低影響開發', '透水鋪面', '綠色屋頂', '雨水花園', '生物滯留', '源頭控制'],
+    content: `
+      <p>低影響開發（LID）技術透過源頭控制減少雨水逕流量，與傳統雨水下水道系統整合使用。</p>
+      <div class="table-block">
+        <table>
+          <tr><th>LID 設施類型</th><th>逕流削減效果</th><th>適用場所</th></tr>
+          <tr><td>透水鋪面</td><td>20～50%</td><td>停車場、人行道、廣場</td></tr>
+          <tr><td>雨水花園（生物滯留）</td><td>40～80%</td><td>路緣、庭院、公園</td></tr>
+          <tr><td>綠色屋頂</td><td>40～90%（小雨）</td><td>建築屋頂</td></tr>
+          <tr><td>植草溝</td><td>20～60%</td><td>道路分隔島、邊坡</td></tr>
+          <tr><td>雨水回收槽</td><td>依容量設計</td><td>建築基地</td></tr>
+        </table>
+      </div>
+      <div class="spec-block">
+        LID 設施得抵減雨水下水道設計流量，抵減量應依水文分析計算，並需通過主管機關審核確認。
+      </div>
+    `
+  }
+];
+
+// ─── 章節結構
+const chapters = [
+  { id: 'c1', name: '第一章　總則', sections: ['c1-s1', 'c1-s2'] },
+  { id: 'c2', name: '第二章　計畫流量', sections: ['c2-s1', 'c2-s2', 'c2-s3', 'c2-s4', 'c2-s5'] },
+  { id: 'c3', name: '第三章　管渠水理設計', sections: ['c3-s1', 'c3-s2', 'c3-s3', 'c3-s4'] },
+  { id: 'c4', name: '第四章　附屬設施設計', sections: ['c4-s1', 'c4-s2', 'c4-s3'] },
+  { id: 'c5', name: '第五章　管道埋設設計', sections: ['c5-s1', 'c5-s2'] },
+  { id: 'c6', name: '第六章　管材與施工', sections: ['c6-s1'] },
+  { id: 'c7', name: '第七章　防洪與調洪設計', sections: ['c7-s1', 'c7-s2'] },
+];
+
+// ─── 渲染側邊欄
+function renderSidebar(filter = '') {
+  const list = document.getElementById('chapterList');
+  list.innerHTML = '';
+  const fl = filter.toLowerCase();
+
+  chapters.forEach(ch => {
+    const matching = regulations.filter(r =>
+      r.id.startsWith(ch.id.replace('c', 'c')) &&
+      ch.sections.includes(r.id) &&
+      (!fl || r.title.includes(fl) || r.keywords.some(k => k.includes(fl)))
+    );
+    if (fl && matching.length === 0) return;
+
+    const div = document.createElement('div');
+    div.className = 'chapter-group';
+    div.innerHTML = `
+      <div class="chapter-header" onclick="toggleChapter(this)">
+        <span class="ch-num">${ch.id.toUpperCase()}</span>
+        <span class="ch-name">${ch.name}</span>
+        <span class="ch-arrow">▶</span>
+      </div>
+      <div class="section-list">
+        ${matching.map(r => `
+          <div class="section-item" onclick="showSection('${r.id}')">
+            ${r.article}. ${r.title}
+          </div>
+        `).join('')}
+      </div>
+    `;
+    if (fl) div.classList.add('open');
+    list.appendChild(div);
+  });
+}
+
+function toggleChapter(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function filterChapters(val) { renderSidebar(val); }
+
+// ─── 顯示單一條文
+function showSection(id) {
+  const reg = regulations.find(r => r.id === id);
+  if (!reg) return;
+  showResults([reg], '');
+}
+
+// ─── 搜尋
+function doSearch() {
+  const q = document.getElementById('mainSearch').value.trim();
+  if (!q) return;
+  const ql = q.toLowerCase();
+  const hits = regulations.filter(r =>
+    r.title.includes(q) ||
+    r.chapterName.includes(q) ||
+    r.keywords.some(k => k.toLowerCase().includes(ql)) ||
+    r.content.toLowerCase().includes(ql) ||
+    r.article.includes(q)
+  );
+  showResults(hits, q);
+}
+
+function quickSearch(term) {
+  document.getElementById('mainSearch').value = term;
+  doSearch();
+}
+
+function clearSearch() {
+  document.getElementById('mainSearch').value = '';
+  document.getElementById('welcomeScreen').style.display = 'flex';
+  document.getElementById('resultsArea').style.display = 'none';
+}
+
+function highlight(text, q) {
+  if (!q) return text;
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  return text.replace(re, m => `<span class="hl">${m}</span>`);
+}
+
+function showResults(hits, q) {
+  document.getElementById('welcomeScreen').style.display = 'none';
+  const area = document.getElementById('resultsArea');
+  area.style.display = 'block';
+
+  if (hits.length === 0) {
+    area.innerHTML = `
+      <div class="no-results">
+        <div style="font-size:2rem">🔎</div>
+        <p>找不到符合「${q}」的規範條文</p>
+        <p style="font-size:0.75rem;margin-top:0.5rem;color:var(--text-dim)">試試：逕流係數、Manning、重現期距、集流時間…</p>
+      </div>`;
+    return;
+  }
+
+  const badgeMap = { formula: '計算公式', spec: '設計規定', table: '規範表格', note: '注意事項', process: '設計程序' };
+
+  area.innerHTML = `
+    <div class="results-header">
+      <span class="results-count">找到 <strong>${hits.length}</strong> 項符合條文</span>
+    </div>
+    ${hits.map(r => `
+      <div class="reg-card" id="card-${r.id}">
+        <div class="reg-card-header" onclick="toggleCard('${r.id}')">
+          <span class="reg-tag">${r.chapter} §${r.article}</span>
+          <span class="reg-title">${q ? highlight(r.title, q) : r.title}</span>
+          <div class="reg-meta">
+            <span class="reg-type-badge badge-${r.badge}">${r.badgeLabel}</span>
+          </div>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="reg-card-body">
+          <div class="reg-content">${r.content}</div>
+          <div class="reg-tags-row">
+            ${r.keywords.map(k => `<span class="keyword-tag">${k}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+    `).join('')}`;
+
+  // Auto-expand if only one result
+  if (hits.length === 1) toggleCard(hits[0].id);
+}
+
+function toggleCard(id) {
+  document.getElementById('card-' + id).classList.toggle('expanded');
+}
+
+// ─── AI 問答
+async function askAI() {
+  const input = document.getElementById('aiInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('aiBtn');
+  btn.disabled = true; btn.textContent = '處理中…';
+  const respDiv = document.getElementById('aiResponse');
+  const content = document.getElementById('aiResponseContent');
+  respDiv.classList.add('show');
+  content.innerHTML = `<div class="ai-loading">規範檢索中 <div class="dots"><span></span><span></span><span></span></div></div>`;
+  try {
+    const res = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({q})});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data.hits && data.hits.length) {
+      const summary = data.hits.slice(0,4).map(r =>
+        `<div style="margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border)">
+          <span style="color:var(--accent2);font-size:0.78rem;font-family:monospace;font-weight:700">${r.chapter} §${r.article}｜${r.title}</span>
+          <div style="margin-top:0.5rem;font-size:0.84rem;color:#c9d1d9;line-height:1.7">${r.snippet}</div>
+        </div>`).join('');
+      content.innerHTML = `<strong style="color:var(--orange);font-size:0.78rem;display:block;margin-bottom:0.75rem;">📖 規範資料庫查詢結果（找到 ${data.hits.length} 筆相關條文）</strong>${summary}<div style="font-size:0.75rem;color:var(--text-dim);margin-top:0.25rem">點選左側章節或使用上方搜尋欄查看完整內容。規範內容僅供查詢參考，設計應以主管機關最新公告為準。</div>`;
+    } else {
+      content.innerHTML = `<strong style="color:var(--orange);font-size:0.78rem;display:block;margin-bottom:0.5rem;">📖 本地規範查詢</strong><div style="font-size:0.85rem;color:#c9d1d9">未找到與「${q}」直接相關的條文。<br>試試：逕流係數、Manning、重現期距、集流時間、管徑、出水高度…</div>`;
+    }
+  } catch(e) {
+    content.innerHTML = `<div style="color:var(--red)">查詢失敗：${e.message}</div>`;
+  }
+  btn.disabled = false; btn.textContent = '送出問題'; input.value = '';
+}
+
+// ─── SCROLL TO TOP
+document.getElementById('contentArea').addEventListener('scroll', function () {
+  document.getElementById('scrollTop').classList.toggle('visible', this.scrollTop > 300);
+});
+
+// ─── INIT
+renderSidebar();
+</script>
+</body>
+</html>
