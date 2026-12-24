@@ -33,6 +33,25 @@ cargo build --release
 
 條文內容整理自台灣雨水下水道相關設計規範與手冊（下水道法、下水道工程設施標準、雨水下水道系統規劃作業手冊、各地雨水下水道設計規範等，主管機關為內政部國土管理署及各地方政府）。本專案程式碼以 MIT 授權開放；規範條文之著作權歸原主管機關/出版者所有，本系統僅供查詢參考，實際設計應以主管機關最新公告版本為準，並經專業技師檢核。
 
+## systemd socket activation（閒置自動停）
+
+程式支援 systemd socket activation（無額外依賴）：由 `stormwater-design.socket`
+常駐監聽 `127.0.0.1:8893`，第一個連線進來才喚醒 `stormwater-design.service`
+（systemd 以 fd 3 傳入 listening socket，程式偵測 `LISTEN_FDS` 後接手）；
+閒置超過 `IDLE_TIMEOUT_SECS` 秒（service 預設 600，設 0 停用）程式自行
+以 exit 0 結束（`Restart=on-failure` 不會重啟），socket 仍在，下次連線
+再喚醒。直接執行 binary（無 `LISTEN_FDS`）則照常自行 bind。
+
+unit 範例在 [`systemd/`](systemd/)：
+
+```bash
+cp systemd/stormwater-design.service systemd/stormwater-design.socket ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user disable --now stormwater-design.service   # service 不要 enable
+systemctl --user enable --now stormwater-design.socket     # 只 enable socket
+curl http://127.0.0.1:8893/                   # 首次連線喚醒
+```
+
 ## 限制
 
 - 條文為摘要整理，非規範全文；數值引用前請核對最新公告
