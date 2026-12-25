@@ -35,6 +35,10 @@ Rust axum 單一服務，將原單檔 HTML 查詢系統改為後端提供規範�
 
 除語言偏好外無 localStorage 資料，故無資料持久化需求。
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/status`、`/search`、`/ask`、`/chapters`、`/subscribe` 指令查詢與訂閱推播（去重）。token 只走 `TELEGRAM_BOT_TOKEN` 環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## 建置與執行
 
 ```bash
@@ -108,6 +112,10 @@ The original HTML's AI Q&A connected directly to the Anthropic API without a key
 - `data/regulations.json`: standard article data (extracted from the original HTML, embedded in the binary)
 
 Apart from the language preference there is no localStorage data, so no data persistence is needed.
+
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: `/status`, `/search`, `/ask`, `/chapters`, `/subscribe` queries plus deduplicated subscription pushes. Token via `TELEGRAM_BOT_TOKEN` environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
 
 ## Build and run
 
