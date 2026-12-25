@@ -145,6 +145,16 @@ curl http://127.0.0.1:8893/                   # first connection wakes it
 
 The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (feature `mimalloc`, enabled by default); build with `cargo build --release --no-default-features` to return to the system allocator. For small services, setting the environment variable `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to reduce idle RSS.
 
+## AI Agent / Skill / MCP
+
+- **Skill**：[SKILL.md](SKILL.md) — AI agent 操作指南（觸發情境、啟動方式、API、限制與安全）。服務綁 `127.0.0.1:8893`、無登入驗證。唯讀規範檢索 API（`GET /api/regulations`、`GET /api/search`、`POST /api/ask`），本地關鍵字檢索、非 AI 生成。
+- **API**：[docs/API.md](docs/API.md) — 依實際路由盤點的端點表、curl 範例與錯誤格式。
+- **MCP**：本專案**未內建 MCP server**；建議 tool 映射與 HTTP-to-MCP wrapper 範例見 [mcp/README.md](mcp/README.md)。
+
+- **Skill**: [SKILL.md](SKILL.md) — AI agent operating guide (triggers, startup, API, limitations & safety). Binds `127.0.0.1:8893`, no login. Read-only standards search API (`GET /api/regulations`, `GET /api/search`, `POST /api/ask`); local keyword retrieval, not AI generation.
+- **API**: [docs/API.md](docs/API.md) — endpoint table inventoried from the actual routes, curl examples, error formats.
+- **MCP**: no built-in MCP server; see [mcp/README.md](mcp/README.md) for a suggested tool mapping and an HTTP-to-MCP wrapper example.
+
 <!-- related-projects -->
 ## 相關專案 / Related projects
 
