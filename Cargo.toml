@@ -5,7 +5,12 @@ edition = "2021"
 description = "雨水下水道設計規範查詢系統：Rust axum 單一服務，規範資料 JSON API 與本地檢索"
 license = "MIT"
 
+[features]
+default = ["mimalloc"]
+mimalloc = ["dep:mimalloc"]
+
 [dependencies]
+mimalloc = { version = "0.1", optional = true, default-features = false }
 axum = "0.8"
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }

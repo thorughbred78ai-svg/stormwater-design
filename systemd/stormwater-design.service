@@ -3,6 +3,7 @@ Description=Stormwater Design Regulation Lookup (Rust axum)
 After=network.target
 
 [Service]
+Environment=MIMALLOC_ARENA_EAGER_COMMIT=0
 ExecStart=%h/projects/stormwater-design/target/release/stormwater-design
 WorkingDirectory=%h/projects/stormwater-design
 Environment=IDLE_TIMEOUT_SECS=600

@@ -57,3 +57,7 @@ curl http://127.0.0.1:8893/                   # 首次連線喚醒
 - 條文為摘要整理，非規範全文；數值引用前請核對最新公告
 - 問答為關鍵字檢索，非 AI 生成回答
 - 前端字型走 Google Fonts CDN，離線時以系統字型顯示
+
+## 記憶體分配器
+
+全域分配器採 [mimalloc](https://github.com/microsoft/mimalloc)（feature `mimalloc`，預設啟用）；以 `cargo build --release --no-default-features` 可改回系統分配器。小型服務建議設定環境變數 `MIMALLOC_ARENA_EAGER_COMMIT=0` 降低閒置 RSS。
