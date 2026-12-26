@@ -1,3 +1,19 @@
+# Stormwater Design Lookup — Regulations, searchable
+
+> **Pain point:** Stormwater design rules hide in PDFs. This makes the regulation searchable with an API for engineers.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/stormwater-design && cd stormwater-design && cargo run --release → http://127.0.0.1:8893`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 雨水下水道設計規範查詢系統（stormwater-design）
 
 [繁體中文](#繁體中文) | [English](#english)
