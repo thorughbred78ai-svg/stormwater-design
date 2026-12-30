@@ -2,8 +2,7 @@
 // 全域記憶體分配器：mimalloc（Microsoft 維護，小體積、高效能；
 // 可用 --no-default-features 關閉，改回系統分配器）。
 #[cfg(feature = "mimalloc")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+service_core::define_global_allocator!();
 
 use axum::{extract::Query, http::StatusCode, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::{Deserialize, Serialize};
@@ -69,62 +68,6 @@ async fn ask(Json(req): Json<AskReq>) -> impl IntoResponse {
     Json(json!({"q":req.q,"count":hits.len(),"hits":hits,"note":"本地規範檢索，非 AI 生成；規範內容僅供查詢參考，設計應以主管機關最新公告為準。"})).into_response()
 }
 
-// systemd socket activation + idle auto-exit (no extra dependencies).
-static LAST_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-fn idle_now_secs() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
-
-async fn track_activity(
-    req: axum::extract::Request,
-    next: axum::middleware::Next,
-) -> axum::response::Response {
-    LAST_ACTIVITY.store(idle_now_secs(), std::sync::atomic::Ordering::Relaxed);
-    next.run(req).await
-}
-
-fn spawn_idle_exit() {
-    LAST_ACTIVITY.store(idle_now_secs(), std::sync::atomic::Ordering::Relaxed);
-    let timeout: u64 = std::env::var("IDLE_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(600);
-    if timeout == 0 {
-        return;
-    }
-    std::thread::spawn(move || loop {
-        std::thread::sleep(std::time::Duration::from_secs(timeout.min(5).max(1)));
-        let last = LAST_ACTIVITY.load(std::sync::atomic::Ordering::Relaxed);
-        if idle_now_secs().saturating_sub(last) >= timeout {
-            println!("idle timeout ({timeout}s) reached, exiting");
-            std::process::exit(0);
-        }
-    });
-}
-
-async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
-    // systemd socket activation is Unix-only; on other platforms (e.g.
-    // Windows CI) always bind the address ourselves.
-    #[cfg(unix)]
-    {
-        let listen_fds: i32 = std::env::var("LISTEN_FDS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0);
-        if listen_fds >= 1 {
-            use std::os::unix::io::FromRawFd;
-            // SAFETY: systemd socket activation passes the listening socket as fd 3.
-            let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
-            std_listener.set_nonblocking(true)?;
-            return tokio::net::TcpListener::from_std(std_listener);
-        }
-    }
-    tokio::net::TcpListener::bind(&addr).await
-}
 
 #[tokio::main]
 async fn main() {
@@ -134,13 +77,16 @@ async fn main() {
         .route("/api/regulations", get(regulations))
         .route("/api/search", get(search_api))
         .route("/api/ask", post(ask));
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{}", std::env::var("PORT").ok().and_then(|v| v.parse::<u16>().ok()).unwrap_or(8893)));
+    let addr = service_core::bind_from_env(8893);
     println!("stormwater-design listening on http://{addr}");
-    let listener = match make_listener(&addr).await {
+    let listener = match service_core::runtime::make_listener(&addr).await {
         Ok(v) => v,
         Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
     };
-    spawn_idle_exit();
-    let app = app.layer(axum::middleware::from_fn(track_activity));
-    if let Err(e) = axum::serve(listener, app).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
+    let activity = std::sync::Arc::new(service_core::Activity::new());
+    let idle_secs = service_core::idle_secs_from_env();
+    let app = service_core::runtime::with_activity_tracking(app, activity.clone());
+    if let Err(e) = axum::serve(listener, app)
+        .with_graceful_shutdown(service_core::runtime::shutdown_signal(activity, idle_secs))
+        .await { eprintln!("error: server failed: {e }"); std::process::exit(1); }
 }
