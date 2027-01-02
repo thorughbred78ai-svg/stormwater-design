@@ -1,5 +1,8 @@
 # Taiwan Stormwater Design Lookup — Regulations, searchable
 
+> **Maintenance status: frozen / 維護狀態：凍結。** No new features; security/dependency fixes only. For active development see [storm-sewer-analyzer](https://github.com/thorughbred78ai-svg/storm-sewer-analyzer) (storm sewer analyzer). 本專案已凍結新功能，僅修安全與依賴問題；現役開發請見 [storm-sewer-analyzer](https://github.com/thorughbred78ai-svg/storm-sewer-analyzer)。
+
+
 > **Pain point:** Stormwater design rules hide in PDFs. This makes the regulation searchable with an API for engineers.
 
 [English](#english) | [繁體中文](#zh-tw)
